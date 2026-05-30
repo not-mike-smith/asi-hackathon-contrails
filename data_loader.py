@@ -49,7 +49,8 @@ def load_trips(routes_path: Path) -> dict:
             continue
 
         timestamps = [round(t_start + (d / total) * flight_dur, 1) for d in dists]
-        path = [[round(lons[i], 5), round(lats[i], 5)] for i in range(n)]
+        altitude_m = round(flight["cruise_altitude_ft"] * 0.3048, 1)
+        path = [[round(lons[i], 5), round(lats[i], 5), altitude_m] for i in range(n)]
 
         trips.append({
             "path": path,
@@ -57,6 +58,7 @@ def load_trips(routes_path: Path) -> dict:
             "flight_number": flight["flight_number"],
             "origin": flight["origin_airport_icao"],
             "destination": flight["destination_airport_icao"],
+            "altitude_m": altitude_m,
         })
 
     return {

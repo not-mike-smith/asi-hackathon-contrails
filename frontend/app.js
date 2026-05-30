@@ -4,25 +4,29 @@
 const TILE_STYLE = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
 const TRAIL_SECONDS = 180;
 
-// ── Plane icon (canvas-drawn, north-pointing silhouette) ───────────────────
+// ── Plane icon — drawn synchronously via Path2D onto a canvas ─────────────
+// North-pointing: teardrop fuselage + swept main wings + horizontal stabilizer.
+// Anchor at (32,32) = wing-attachment centre so rotation looks natural.
 function buildPlaneIcon() {
-  const c = Object.assign(document.createElement('canvas'), { width: 32, height: 32 });
+  const S = 64;
+  const c = Object.assign(document.createElement('canvas'), { width: S, height: S });
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#ffffff';
-  ctx.beginPath();
-  ctx.moveTo(16, 2);    // nose
-  ctx.lineTo(28, 20);   // right wingtip
-  ctx.lineTo(20, 17);   // right wing root
-  ctx.lineTo(20, 28);   // right tail tip
-  ctx.lineTo(16, 25);   // tail centre
-  ctx.lineTo(12, 28);   // left tail tip
-  ctx.lineTo(12, 17);   // left wing root
-  ctx.lineTo(4, 20);    // left wingtip
-  ctx.closePath();
-  ctx.fill();
-  return { url: c.toDataURL(), width: 32, height: 32, anchorX: 16, anchorY: 16 };
+  ctx.fillStyle = 'white';
+  // Fuselage: teardrop from nose (top) to tail (bottom)
+  ctx.fill(new Path2D('M32,3 C36,10 37,18 37,30 L37,54 C37,58 35,62 32,63 C29,62 27,58 27,54 L27,30 C27,18 28,10 32,3 Z'));
+  // Main wings: swept back, widest span at mid-body
+  ctx.fill(new Path2D('M32,22 L4,40 L11,44 L32,35 L53,44 L60,40 Z'));
+  // Horizontal stabilizer at the tail
+  ctx.fill(new Path2D('M32,50 L19,61 L22,63 L32,57 L42,63 L45,61 Z'));
+  return { url: c.toDataURL(), width: S, height: S, anchorX: S / 2, anchorY: S / 2 };
 }
 const PLANE_ICON = buildPlaneIcon();
+
+// ── Zoom-adaptive icon size ────────────────────────────────────────────────
+// Exponential curve: ~3px dot at zoom 4, recognisable airplane by zoom 7.
+function planeIconSize(zoom) {
+  return Math.min(28, Math.max(3, Math.pow(1.8, zoom - 2)));
+}
 
 // ── State ──────────────────────────────────────────────────────────────────
 let tripsData = [];
@@ -114,11 +118,10 @@ map.on('load', () => {
     type: deck.IconLayer,
     data: [],
     getIcon: () => PLANE_ICON,
-    getPosition: d => [d.lon, d.lat],
+    getPosition: d => [d.lon, d.lat, d.altM],
     getAngle: d => -d.bearing,   // deck.gl CCW; negate compass bearing (CW)
-    getSize: 20,
-    sizeMinPixels: 3,
-    sizeMaxPixels: 20,
+    getSize: planeIconSize(4),   // updated live by map 'zoom' listener
+    billboard: true,             // always faces the camera, even when map is tilted
     pickable: true,
     onClick: ({ object }) => { if (object) togglePinnedFlight(object.tripIndex); },
   });
@@ -143,6 +146,11 @@ map.on('load', () => {
   map.addLayer(airportLabelLayer);
   map.addLayer(planeLayer);
   map.addLayer(stormLayer);
+
+  // Resize plane icons as the user zooms
+  map.on('zoom', () => {
+    planeLayer.setProps({ getSize: planeIconSize(map.getZoom()) });
+  });
 
   const canvas = map.getCanvas();
   canvas.addEventListener('mousedown', onMouseDown);
@@ -196,7 +204,7 @@ function computeActivePlanes(t) {
       trip.path[pos.segIdx][0], trip.path[pos.segIdx][1],
       trip.path[next][0], trip.path[next][1],
     );
-    planes.push({ lon: pos.lon, lat: pos.lat, bearing, tripIndex: i });
+    planes.push({ lon: pos.lon, lat: pos.lat, altM: trip.altitude_m, bearing, tripIndex: i });
   }
   return planes;
 }
@@ -210,7 +218,7 @@ function computeFuturePaths(t) {
     const trip = tripsData[i];
     const pos = interpolateFlight(trip, t);
     if (!pos) continue;
-    const remaining = [[pos.lon, pos.lat], ...trip.path.slice(pos.segIdx + 1)];
+    const remaining = [[pos.lon, pos.lat, trip.altitude_m], ...trip.path.slice(pos.segIdx + 1)];
     if (remaining.length >= 2) paths.push({ path: remaining });
   }
   return paths;
