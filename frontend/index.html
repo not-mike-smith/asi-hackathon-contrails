@@ -20,10 +20,15 @@
       overflow: hidden;
     }
 
+    /* ── Map ── */
     #map {
       position: absolute;
-      inset: 0;
+      top: 0; bottom: 0;
+      left: 48px; right: 0;
+      transition: left 0.25s ease;
     }
+
+    body.panel-open #map { left: 328px; }
 
     /* ── Toolbar ── */
     #toolbar {
@@ -32,13 +37,16 @@
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 8px 16px;
-      background: rgba(8, 10, 20, 0.85);
+      padding: 0 16px 0 60px; /* 60px left = 48px icon strip + 12px gap */
+      height: 46px;
+      background: rgba(8, 10, 20, 0.88);
       backdrop-filter: blur(8px);
       border-bottom: 1px solid rgba(0, 180, 255, 0.15);
-      z-index: 10;
-      flex-wrap: wrap;
+      z-index: 20;
+      transition: padding-left 0.25s ease;
     }
+
+    body.panel-open #toolbar { padding-left: 340px; }
 
     #toolbar h1 {
       font-size: 15px;
@@ -55,6 +63,7 @@
       height: 24px;
       background: rgba(0, 180, 255, 0.25);
       margin: 0 4px;
+      flex-shrink: 0;
     }
 
     #toolbar select,
@@ -77,19 +86,10 @@
       background: rgba(0, 40, 80, 0.9);
     }
 
-    #toolbar select {
-      min-width: 220px;
-    }
+    #toolbar select { min-width: 220px; }
 
-    #btn-play {
-      min-width: 70px;
-      font-weight: 600;
-    }
-
-    #btn-play.playing {
-      border-color: #00ffaa;
-      color: #00ffaa;
-    }
+    #btn-play { min-width: 70px; font-weight: 600; }
+    #btn-play.playing { border-color: #00ffaa; color: #00ffaa; }
 
     #speed-label {
       font-size: 12px;
@@ -106,33 +106,218 @@
       white-space: nowrap;
     }
 
-    #btn-storm {
-      min-width: 100px;
+    /* ── Sidebar ── */
+    #sidebar {
+      position: absolute;
+      top: 46px; left: 0; bottom: 0;
+      display: flex;
+      z-index: 15;
     }
 
-    #btn-storm.active {
-      border-color: #ff5020;
-      color: #ff5020;
-      background: rgba(60, 10, 0, 0.8);
+    #sidebar-icons {
+      width: 48px;
+      flex-shrink: 0;
+      background: rgba(8, 10, 20, 0.95);
+      border-right: 1px solid rgba(0, 180, 255, 0.12);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px 6px;
+      gap: 6px;
     }
 
-    #btn-clear {
-      color: #80a0c0;
+    .mode-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 6px;
+      border: 1px solid rgba(0, 180, 255, 0.18);
+      background: transparent;
+      color: #506070;
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.15s, color 0.15s, background 0.15s, box-shadow 0.15s;
+      padding: 0;
+      line-height: 1;
     }
 
-    button.toggled {
+    .mode-btn:hover {
+      border-color: rgba(0, 180, 255, 0.45);
+      color: #90b8d8;
+      background: rgba(0, 40, 80, 0.5);
+    }
+
+    .mode-btn.mode-active {
       border-color: #00d4ff;
       color: #00d4ff;
+      background: rgba(0, 50, 90, 0.8);
+      box-shadow: inset -3px 0 0 #00d4ff;
+    }
+
+    /* ── Sidebar panel ── */
+    #sidebar-panel {
+      width: 280px;
+      background: rgba(8, 10, 20, 0.97);
+      border-right: 1px solid rgba(0, 180, 255, 0.12);
+      overflow-y: auto;
+      display: none;
+      flex-shrink: 0;
+    }
+
+    #sidebar-panel.open { display: block; }
+
+    /* ── Panel sections ── */
+    .panel-section {
+      padding: 14px 14px 12px;
+      border-bottom: 1px solid rgba(0, 180, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .section-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: #445566;
+      margin-bottom: 2px;
+    }
+
+    .panel-section button {
+      height: 30px;
+      border-radius: 4px;
+      border: 1px solid rgba(0, 180, 255, 0.28);
+      background: rgba(0, 20, 40, 0.8);
+      color: #c8e0ff;
+      font-size: 13px;
+      padding: 0 10px;
+      cursor: pointer;
+      outline: none;
+      text-align: left;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .panel-section button:hover {
+      border-color: #00d4ff;
       background: rgba(0, 40, 80, 0.9);
     }
 
-    /* ── Bottom-left overlay ── */
+    button.toggled {
+      border-color: #00d4ff !important;
+      color: #00d4ff !important;
+      background: rgba(0, 40, 80, 0.9) !important;
+    }
+
+    /* ── Storm type buttons ── */
+    .storm-type-selector {
+      display: flex;
+      gap: 4px;
+    }
+
+    .storm-type-btn {
+      flex: 1;
+      height: 28px !important;
+      font-size: 11px !important;
+      padding: 0 4px !important;
+      text-align: center !important;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .storm-type-btn.active {
+      border-color: #00d4ff !important;
+      color: #00d4ff !important;
+      background: rgba(0, 40, 80, 0.9) !important;
+    }
+
+    /* ── Storm list ── */
+    .storm-row {
+      padding: 6px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      color: #80a0b8;
+      border: 1px solid transparent;
+      transition: background 0.1s, border-color 0.1s;
+    }
+
+    .storm-row:hover { background: rgba(0, 40, 80, 0.4); }
+
+    .storm-row.selected {
+      border-color: rgba(0, 180, 255, 0.35);
+      background: rgba(0, 40, 80, 0.65);
+      color: #c8e0ff;
+    }
+
+    /* ── Storm properties ── */
+    #height-slider {
+      width: 100%;
+      accent-color: #00d4ff;
+      cursor: pointer;
+      margin: 2px 0;
+    }
+
+    .prop-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .prop-label {
+      font-size: 12px;
+      color: #80a0b8;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .time-input {
+      height: 26px;
+      width: 80px;
+      border-radius: 4px;
+      border: 1px solid rgba(0, 180, 255, 0.3);
+      background: rgba(0, 20, 40, 0.85);
+      color: #c8e0ff;
+      font-size: 12px;
+      padding: 0 8px;
+      outline: none;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .time-input:focus { border-color: #00d4ff; }
+
+    .danger-btn {
+      border-color: rgba(255, 60, 30, 0.45) !important;
+      color: #ff6040 !important;
+    }
+
+    .danger-btn:hover {
+      border-color: #ff6040 !important;
+      background: rgba(60, 10, 0, 0.85) !important;
+    }
+
+    .muted {
+      font-size: 12px;
+      color: #3a4d5e;
+      line-height: 1.55;
+    }
+
+    .hint {
+      font-size: 11px;
+      color: #334455;
+      font-style: italic;
+    }
+
+    /* ── Stats overlay ── */
     #stats {
       position: absolute;
       bottom: 24px;
-      left: 16px;
+      left: 60px;
       background: rgba(8, 10, 20, 0.75);
-      border: 1px solid rgba(0, 180, 255, 0.2);
+      border: 1px solid rgba(0, 180, 255, 0.18);
       border-radius: 6px;
       padding: 8px 14px;
       font-size: 12px;
@@ -140,19 +325,20 @@
       z-index: 10;
       line-height: 1.7;
       pointer-events: none;
+      transition: left 0.25s ease;
     }
 
-    #stats span {
-      color: #00d4ff;
-      font-weight: 700;
-    }
+    body.panel-open #stats { left: 340px; }
 
+    #stats span { color: #00d4ff; font-weight: 700; }
+
+    /* ── Adaptation panel ── */
     #adaptation-panel {
       position: absolute;
       right: 16px;
       bottom: 24px;
       min-width: 210px;
-      background: rgba(8, 10, 20, 0.8);
+      background: rgba(8, 10, 20, 0.85);
       border: 1px solid rgba(0, 255, 170, 0.25);
       border-radius: 6px;
       padding: 10px 14px;
@@ -172,12 +358,7 @@
       text-transform: uppercase;
     }
 
-    #adaptation-panel span {
-      color: #00ffaa;
-      font-weight: 700;
-    }
-
-    #adaptation-panel.hidden { display: none; }
+    #adaptation-panel span { color: #00ffaa; font-weight: 700; }
 
     /* ── Loading indicator ── */
     #loading {
@@ -186,14 +367,15 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      background: rgba(8, 10, 20, 0.7);
-      z-index: 20;
+      background: rgba(8, 10, 20, 0.72);
+      z-index: 30;
       font-size: 14px;
       color: #00d4ff;
       letter-spacing: 1px;
       pointer-events: none;
     }
 
+    .hidden { display: none !important; }
     #loading.hidden { display: none; }
 
     /* ── Storm cursor ── */
@@ -204,6 +386,7 @@
 
   <div id="map"></div>
 
+  <!-- Toolbar — playback controls only -->
   <div id="toolbar">
     <h1>Contrails</h1>
 
@@ -230,24 +413,91 @@
 
     <div class="sep"></div>
 
-    <button id="btn-storm" disabled>Add Storm</button>
     <button id="btn-demo">Demo Storm</button>
-    <button id="btn-clear" disabled>Clear Storms</button>
-
-    <div class="sep"></div>
-
-    <button id="btn-airports" class="toggled" disabled>Airports</button>
-    <button id="btn-future" disabled>All Routes</button>
   </div>
+
+  <!-- Sidebar — mode switcher + panels -->
+  <div id="sidebar">
+    <div id="sidebar-icons">
+      <button class="mode-btn" data-mode="view" title="View / Layers">👁</button>
+      <button class="mode-btn" data-mode="storms" title="Storm Editor">⛈</button>
+      <button class="mode-btn" data-mode="filter" title="Filters">🔍</button>
+    </div>
+
+    <div id="sidebar-panel">
+
+      <!-- View panel -->
+      <div class="mode-panel" id="panel-view">
+        <div class="panel-section">
+          <div class="section-label">Layers</div>
+          <button id="btn-airports" class="toggled">✈ Airports</button>
+          <button id="btn-future">⟶ All Routes</button>
+        </div>
+      </div>
+
+      <!-- Storms panel -->
+      <div class="mode-panel hidden" id="panel-storms">
+
+        <div class="panel-section">
+          <div class="section-label">Draw Storm Type</div>
+          <div class="storm-type-selector" id="storm-type-selector">
+            <button class="storm-type-btn active" data-type="thunderstorm">⛈ T-Storm</button>
+            <button class="storm-type-btn" data-type="winter_storm">❄ Winter</button>
+            <button class="storm-type-btn" data-type="fog">🌫 Fog</button>
+          </div>
+          <div class="hint">Click &amp; drag on map to draw.</div>
+        </div>
+
+        <div class="panel-section" id="storm-list-section">
+          <div class="section-label">Storms <span id="storm-count">0</span></div>
+          <div id="storm-list"></div>
+        </div>
+
+        <div id="storm-properties" class="panel-section hidden">
+          <div class="section-label">Selected Storm</div>
+          <div class="storm-type-selector" id="selected-type-selector">
+            <button class="storm-type-btn" data-type="thunderstorm">⛈ T-Storm</button>
+            <button class="storm-type-btn" data-type="winter_storm">❄ Winter</button>
+            <button class="storm-type-btn" data-type="fog">🌫 Fog</button>
+          </div>
+          <div class="prop-row">
+            <div class="section-label">Echo Top: <span id="height-display">—</span></div>
+            <input type="range" id="height-slider" min="0" max="55000" step="1000" value="40000">
+          </div>
+          <div class="prop-row">
+            <label class="prop-label">Start&nbsp;&nbsp;T+&nbsp;<input id="storm-start" class="time-input" placeholder="HH:MM"></label>
+          </div>
+          <div class="prop-row">
+            <label class="prop-label">Duration&nbsp;&nbsp;&nbsp;<input id="storm-duration" class="time-input" placeholder="HH:MM"></label>
+          </div>
+          <button id="btn-delete-storm" class="danger-btn">Delete Storm</button>
+        </div>
+
+        <div class="panel-section">
+          <button id="btn-clear-storms">Clear All Storms</button>
+        </div>
+
+      </div><!-- #panel-storms -->
+
+      <!-- Filter panel (stub) -->
+      <div class="mode-panel hidden" id="panel-filter">
+        <div class="panel-section">
+          <div class="section-label">Filters</div>
+          <p class="muted">Flight type, airline, and sector filters — coming next.</p>
+        </div>
+      </div>
+
+    </div><!-- #sidebar-panel -->
+  </div><!-- #sidebar -->
 
   <div id="stats">
     Scenario: <span id="stat-scenario">—</span><br/>
-    Flights: <span id="stat-flights">0</span> loaded &nbsp;|&nbsp; <span id="stat-active">0</span> active<br/>
+    Flights: <span id="stat-flights">0</span> &nbsp;|&nbsp; <span id="stat-active">0</span> active<br/>
     Airports: <span id="stat-airports">0</span>
   </div>
 
   <div id="adaptation-panel" class="hidden">
-    <strong>Storm adaptation</strong>
+    <strong>Storm Adaptation</strong>
     <div>Affected: <span id="adapt-affected">0</span></div>
     <div>Rerouted: <span id="adapt-rerouted">0</span></div>
     <div>Diverted: <span id="adapt-diverted">0</span></div>
@@ -255,7 +505,7 @@
     <div>Closed airports: <span id="adapt-closed">0</span></div>
     <div>Backlog peak: <span id="adapt-backlog">0</span></div>
     <div>Delay: <span id="adapt-delay">0</span> min</div>
-    <div>Separation conflicts: <span id="adapt-conflicts">0 -> 0</span></div>
+    <div>Separation conflicts: <span id="adapt-conflicts">0 → 0</span></div>
     <div>Altitude advisories: <span id="adapt-advisories">0</span></div>
     <div>Spacing advisories: <span id="adapt-spacing">0</span></div>
     <div>Overloaded sectors: <span id="adapt-sectors">0</span></div>
@@ -263,6 +513,6 @@
 
   <div id="loading" class="hidden">Loading flights…</div>
 
-  <script src="app.js?v=routes-toggle-2"></script>
+  <script src="app.js"></script>
 </body>
 </html>
