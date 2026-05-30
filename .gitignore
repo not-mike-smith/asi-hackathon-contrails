@@ -8,3 +8,6 @@ __pycache__/
 data/synthesized/asked_at_*/flight_types.json
 data/synthesized/asked_at_*/tail_numbers.json
 data/synthesized/asked_at_*/spare_aircraft.json
+
+# Generated training rows can be regenerated locally from the private bundle.
+data/training/

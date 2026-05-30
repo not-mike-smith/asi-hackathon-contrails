@@ -1,0 +1,15 @@
+{
+  "rows": 2200,
+  "train_rows": 1760,
+  "test_rows": 440,
+  "action_counts": {
+    "reroute": 293,
+    "no_action": 1748,
+    "ground_delay": 159
+  },
+  "action_accuracy": 0.9886363636363636,
+  "teacher_added_time_s_mae": 107.15533681023375,
+  "teacher_delay_s_mae": 218.33107925409723,
+  "teacher_backlog_peak_mae": 10.029441873953576,
+  "teacher_total_delay_min_mae": 457.5021880846797
+}

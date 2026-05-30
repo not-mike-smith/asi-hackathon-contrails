@@ -30,6 +30,7 @@ function planeIconSize(zoom) {
 
 // ── State ──────────────────────────────────────────────────────────────────
 let tripsData = [];
+let selectedScenario = null;
 let duration = 0;
 let windowStart = null;
 let currentTime = 0;
@@ -47,6 +48,8 @@ let stormMode = false;
 let stormCenter = null;
 let storms = [];
 let dragging = false;
+let adaptedPathData = [];
+let affectedFlightKeys = new Set();
 
 // ── Map init ───────────────────────────────────────────────────────────────
 const map = new maplibregl.Map({
@@ -58,7 +61,7 @@ const map = new maplibregl.Map({
 });
 
 // ── deck.gl layers ─────────────────────────────────────────────────────────
-let tripsLayer, futurePathLayer, airportDotLayer, airportLabelLayer, planeLayer, stormLayer;
+let tripsLayer, futurePathLayer, adaptedPathLayer, airportDotLayer, airportLabelLayer, planeLayer, stormLayer;
 
 map.on('load', () => {
   tripsLayer = new deck.MapboxLayer({
@@ -83,6 +86,16 @@ map.on('load', () => {
     getColor: [255, 200, 50, 130],
     widthMinPixels: 1,
     getWidth: 2,
+  });
+
+  adaptedPathLayer = new deck.MapboxLayer({
+    id: 'adapted-paths',
+    type: deck.PathLayer,
+    data: [],
+    getPath: d => d.path,
+    getColor: d => d.action === 'ground_delay' ? [255, 200, 50, 210] : [0, 255, 170, 220],
+    widthMinPixels: 3,
+    getWidth: 4,
   });
 
   airportDotLayer = new deck.MapboxLayer({
@@ -142,6 +155,7 @@ map.on('load', () => {
   // Layer order: bottom → top
   map.addLayer(tripsLayer);
   map.addLayer(futurePathLayer);
+  map.addLayer(adaptedPathLayer);
   map.addLayer(airportDotLayer);
   map.addLayer(airportLabelLayer);
   map.addLayer(planeLayer);
@@ -197,6 +211,7 @@ function computeActivePlanes(t) {
   const planes = [];
   for (let i = 0; i < tripsData.length; i++) {
     const trip = tripsData[i];
+    if (affectedFlightKeys.has(trip.flight_key)) continue;
     const pos = interpolateFlight(trip, t);
     if (!pos) continue;
     const next = Math.min(pos.segIdx + 1, trip.path.length - 1);
@@ -216,12 +231,70 @@ function computeFuturePaths(t) {
   for (let i = 0; i < tripsData.length; i++) {
     if (!globalFuturePaths && !pinnedFlights.has(i)) continue;
     const trip = tripsData[i];
+    if (affectedFlightKeys.has(trip.flight_key)) continue;
     const pos = interpolateFlight(trip, t);
     if (!pos) continue;
     const remaining = [[pos.lon, pos.lat, trip.altitude_m], ...trip.path.slice(pos.segIdx + 1)];
     if (remaining.length >= 2) paths.push({ path: remaining });
   }
   return paths;
+}
+
+function distanceDegrees(a, b) {
+  const dx = a[0] - b[0];
+  const dy = a[1] - b[1];
+  return dx * dx + dy * dy;
+}
+
+function trimAdaptedPathFromNow(adaptation) {
+  const trip = tripsData.find(item => item.flight_key === adaptation.flight_key);
+  if (!trip || !Array.isArray(adaptation.adapted_path)) return adaptation.adapted_path || [];
+  const pos = interpolateFlight(trip, currentTime);
+  if (!pos) return adaptation.adapted_path;
+
+  const currentPoint = [pos.lon, pos.lat, trip.altitude_m];
+  let nearestIdx = 0;
+  let nearestDistance = Infinity;
+  for (let idx = 0; idx < adaptation.adapted_path.length; idx++) {
+    const d = distanceDegrees(adaptation.adapted_path[idx], currentPoint);
+    if (d < nearestDistance) {
+      nearestDistance = d;
+      nearestIdx = idx;
+    }
+  }
+  return [currentPoint, ...adaptation.adapted_path.slice(nearestIdx + 1)];
+}
+
+function segmentMinDistanceToStorm(a, b, storm) {
+  const segmentMeters = haversineMeters(a[1], a[0], b[1], b[0]);
+  const steps = Math.max(1, Math.ceil(segmentMeters / 10000));
+  let best = Infinity;
+  for (let i = 0; i <= steps; i++) {
+    const f = i / steps;
+    const lon = a[0] + (b[0] - a[0]) * f;
+    const lat = a[1] + (b[1] - a[1]) * f;
+    best = Math.min(best, haversineMeters(lat, lon, storm.lat, storm.lon));
+  }
+  return best;
+}
+
+function splitPathOutsideStorm(path, storm, action) {
+  if (!storm || path.length < 2) return [{ path, action }];
+  const segments = [];
+  let current = [];
+  for (let i = 0; i < path.length; i++) {
+    const point = path[i];
+    const pointOutside = haversineMeters(point[1], point[0], storm.lat, storm.lon) > storm.radius;
+    const segmentOutside = i === 0 || segmentMinDistanceToStorm(path[i - 1], point, storm) > storm.radius;
+    if (pointOutside && segmentOutside) {
+      current.push(point);
+    } else {
+      if (current.length >= 2) segments.push({ path: current, action });
+      current = pointOutside ? [point] : [];
+    }
+  }
+  if (current.length >= 2) segments.push({ path: current, action });
+  return segments;
 }
 
 // ── Scenario loading ───────────────────────────────────────────────────────
@@ -241,6 +314,8 @@ async function loadScenario(name) {
   setLoading(true);
   stopAnimation();
   pinnedFlights = new Set();
+  selectedScenario = name;
+  clearAdaptation();
 
   const [tripsRes, airportsRes] = await Promise.all([
     fetch(`/api/scenarios/${encodeURIComponent(name)}/trips`),
@@ -265,6 +340,7 @@ async function loadScenario(name) {
   airportLabelLayer.setProps({ data: airportData });
   planeLayer.setProps({ data: [] });
   futurePathLayer.setProps({ data: [] });
+  adaptedPathLayer.setProps({ data: [] });
 
   document.getElementById('stat-flights').textContent = tripsData.length.toLocaleString();
   document.getElementById('stat-airports').textContent = airportData.length.toLocaleString();
@@ -276,6 +352,78 @@ async function loadScenario(name) {
     document.getElementById(id).disabled = false;
   });
   setLoading(false);
+}
+
+async function runStormAdaptation(storm) {
+  if (!selectedScenario) return;
+  setLoading(true);
+  try {
+    const res = await fetch(`/api/scenarios/${encodeURIComponent(selectedScenario)}/adaptation`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        current_time_s: currentTime,
+        lat: storm.lat,
+        lon: storm.lon,
+        radius_m: storm.radius,
+        start_time_s: currentTime,
+        end_time_s: currentTime + 5400,
+        buffer_m: 18520,
+      }),
+    });
+    if (!res.ok) throw new Error(`Adaptation failed: ${res.status}`);
+    const payload = await res.json();
+    showAdaptation(payload);
+  } catch (err) {
+    console.error(err);
+  } finally {
+    setLoading(false);
+  }
+}
+
+function showAdaptation(payload) {
+  const summary = payload.summary || {};
+  affectedFlightKeys = new Set((payload.adaptations || []).map(d => d.flight_key).filter(Boolean));
+  adaptedPathData = (payload.adaptations || [])
+    .filter(d => d.action === 'reroute' && Array.isArray(d.adapted_path) && d.adapted_path.length >= 2)
+    .flatMap(d => splitPathOutsideStorm(trimAdaptedPathFromNow(d), storms[0], d.action))
+    .filter(d => d.path.length >= 2);
+  tripsLayer.setProps({
+    data: tripsData.filter(trip => !affectedFlightKeys.has(trip.flight_key)),
+    currentTime,
+  });
+  adaptedPathLayer.setProps({ data: adaptedPathData });
+  const activePlanes = computeActivePlanes(currentTime);
+  planeLayer.setProps({ data: activePlanes });
+  futurePathLayer.setProps({ data: computeFuturePaths(currentTime) });
+  document.getElementById('stat-active').textContent = activePlanes.length.toLocaleString();
+
+  document.getElementById('adapt-affected').textContent = (summary.affected_flights || 0).toLocaleString();
+  document.getElementById('adapt-rerouted').textContent = (summary.rerouted || 0).toLocaleString();
+  document.getElementById('adapt-delayed').textContent = (summary.ground_delayed || 0).toLocaleString();
+  document.getElementById('adapt-backlog').textContent = (summary.system_backlog_peak || 0).toLocaleString();
+  document.getElementById('adapt-delay').textContent = Math.round(summary.total_ground_delay_min || 0).toLocaleString();
+  document.getElementById('adapt-conflicts').textContent =
+    `${(summary.separation_conflicts_before || 0).toLocaleString()} -> ${(summary.separation_conflicts_after || 0).toLocaleString()}`;
+  document.getElementById('adapt-advisories').textContent = (summary.altitude_advisories || 0).toLocaleString();
+  document.getElementById('adapt-spacing').textContent = (summary.spacing_advisories || 0).toLocaleString();
+  document.getElementById('adapt-sectors').textContent = (summary.overloaded_sectors || 0).toLocaleString();
+  document.getElementById('adaptation-panel').classList.remove('hidden');
+  map.triggerRepaint();
+}
+
+function clearAdaptation() {
+  adaptedPathData = [];
+  affectedFlightKeys = new Set();
+  if (tripsLayer) tripsLayer.setProps({ data: tripsData, currentTime });
+  if (adaptedPathLayer) adaptedPathLayer.setProps({ data: [] });
+  const activePlanes = computeActivePlanes(currentTime);
+  if (planeLayer) planeLayer.setProps({ data: activePlanes });
+  if (futurePathLayer) futurePathLayer.setProps({ data: computeFuturePaths(currentTime) });
+  const activeStat = document.getElementById('stat-active');
+  if (activeStat) activeStat.textContent = activePlanes.length.toLocaleString();
+  const panel = document.getElementById('adaptation-panel');
+  if (panel) panel.classList.add('hidden');
 }
 
 // ── Animation ──────────────────────────────────────────────────────────────
@@ -372,7 +520,9 @@ function onMouseUp(e) {
   const ll = unprojectEvent(e);
   const radius = haversineMeters(stormCenter.lat, stormCenter.lon, ll.lat, ll.lng);
   if (radius >= 1000) {
-    storms = [...storms.filter(s => !s.live), { lon: stormCenter.lon, lat: stormCenter.lat, radius }];
+    const storm = { lon: stormCenter.lon, lat: stormCenter.lat, radius };
+    storms = [...storms.filter(s => !s.live), storm];
+    runStormAdaptation(storm);
   } else {
     storms = storms.filter(s => !s.live);
   }
@@ -416,8 +566,31 @@ document.getElementById('btn-storm').addEventListener('click', () => {
 document.getElementById('btn-clear').addEventListener('click', () => {
   storms = [];
   stormLayer.setProps({ data: [] });
+  clearAdaptation();
   map.triggerRepaint();
   document.getElementById('btn-clear').disabled = true;
+});
+
+document.getElementById('btn-demo').addEventListener('click', async () => {
+  const demoScenario = 'asked_at_2025-06-10T17:00:00Z';
+  const sel = document.getElementById('scenario-select');
+  if (selectedScenario !== demoScenario) {
+    sel.value = demoScenario;
+    await loadScenario(demoScenario);
+  }
+  currentTime = 7200;
+  tripsLayer.setProps({ currentTime });
+  planeLayer.setProps({ data: computeActivePlanes(currentTime) });
+  futurePathLayer.setProps({ data: computeFuturePaths(currentTime) });
+  updateTimeDisplay();
+  document.getElementById('stat-active').textContent = computeActivePlanes(currentTime).length.toLocaleString();
+
+  const storm = { lat: 39.0, lon: -95.0, radius: 120000 };
+  storms = [storm];
+  stormLayer.setProps({ data: storms });
+  document.getElementById('btn-clear').disabled = false;
+  await runStormAdaptation(storm);
+  map.flyTo({ center: [-95.0, 39.0], zoom: 4.6, speed: 0.8 });
 });
 
 document.getElementById('btn-airports').addEventListener('click', () => {

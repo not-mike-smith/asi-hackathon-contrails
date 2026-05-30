@@ -147,6 +147,38 @@
       font-weight: 700;
     }
 
+    #adaptation-panel {
+      position: absolute;
+      right: 16px;
+      bottom: 24px;
+      min-width: 210px;
+      background: rgba(8, 10, 20, 0.8);
+      border: 1px solid rgba(0, 255, 170, 0.25);
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-size: 12px;
+      color: #9fb6cf;
+      z-index: 10;
+      line-height: 1.7;
+      pointer-events: none;
+    }
+
+    #adaptation-panel strong {
+      display: block;
+      margin-bottom: 4px;
+      color: #00ffaa;
+      font-size: 12px;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+    }
+
+    #adaptation-panel span {
+      color: #00ffaa;
+      font-weight: 700;
+    }
+
+    #adaptation-panel.hidden { display: none; }
+
     /* ── Loading indicator ── */
     #loading {
       position: absolute;
@@ -199,6 +231,7 @@
     <div class="sep"></div>
 
     <button id="btn-storm" disabled>Add Storm</button>
+    <button id="btn-demo">Demo Storm</button>
     <button id="btn-clear" disabled>Clear Storms</button>
 
     <div class="sep"></div>
@@ -213,8 +246,21 @@
     Airports: <span id="stat-airports">0</span>
   </div>
 
+  <div id="adaptation-panel" class="hidden">
+    <strong>Storm adaptation</strong>
+    <div>Affected: <span id="adapt-affected">0</span></div>
+    <div>Rerouted: <span id="adapt-rerouted">0</span></div>
+    <div>Ground delayed: <span id="adapt-delayed">0</span></div>
+    <div>Backlog peak: <span id="adapt-backlog">0</span></div>
+    <div>Delay: <span id="adapt-delay">0</span> min</div>
+    <div>Separation conflicts: <span id="adapt-conflicts">0 -> 0</span></div>
+    <div>Altitude advisories: <span id="adapt-advisories">0</span></div>
+    <div>Spacing advisories: <span id="adapt-spacing">0</span></div>
+    <div>Overloaded sectors: <span id="adapt-sectors">0</span></div>
+  </div>
+
   <div id="loading" class="hidden">Loading flights…</div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=safety-demo-2"></script>
 </body>
 </html>

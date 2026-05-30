@@ -1,0 +1,36 @@
+{
+  "mean": {
+    "cruise_altitude_ft": 31392.272727272728,
+    "cruise_speed_kt": 430.08181818181816,
+    "flight_status_airborne": 0.1918181818181818,
+    "local_origin_backlog": 1.2704545454545455,
+    "min_distance_to_storm_m": 109894.46727272727,
+    "nearby_flight_density": 0.0,
+    "route_distance_m": 1317059.5635928265,
+    "spare_aircraft_available": 0.0,
+    "storm_duration_s": 4581.818181818182,
+    "storm_radius_m": 92727.27272727272,
+    "synthetic_tail_chain_length": 1.0,
+    "synthetic_tail_chain_position": 0.0,
+    "time_to_first_conflict_s": 305.79536786430253,
+    "time_to_landing_s": -5832.656806689954,
+    "time_to_takeoff_s": -11858.633170326319
+  },
+  "scale": {
+    "cruise_altitude_ft": 8141.329740793185,
+    "cruise_speed_kt": 63.434322463164555,
+    "flight_status_airborne": 0.39382034536826405,
+    "local_origin_backlog": 5.035846019497105,
+    "min_distance_to_storm_m": 60899.089630169154,
+    "nearby_flight_density": 1.0,
+    "route_distance_m": 899493.3904272235,
+    "spare_aircraft_available": 1.0,
+    "storm_duration_s": 1180.266872202744,
+    "storm_radius_m": 58647.932396364275,
+    "synthetic_tail_chain_length": 1.0,
+    "synthetic_tail_chain_position": 1.0,
+    "time_to_first_conflict_s": 818.7720502714618,
+    "time_to_landing_s": 22498.741271792267,
+    "time_to_takeoff_s": 22301.077291118727
+  }
+}

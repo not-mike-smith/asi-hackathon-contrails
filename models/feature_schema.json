@@ -1,0 +1,31 @@
+{
+  "features": [
+    "cruise_altitude_ft",
+    "cruise_speed_kt",
+    "flight_status_airborne",
+    "local_origin_backlog",
+    "min_distance_to_storm_m",
+    "nearby_flight_density",
+    "route_distance_m",
+    "spare_aircraft_available",
+    "storm_duration_s",
+    "storm_radius_m",
+    "synthetic_tail_chain_length",
+    "synthetic_tail_chain_position",
+    "time_to_first_conflict_s",
+    "time_to_landing_s",
+    "time_to_takeoff_s"
+  ],
+  "actions": [
+    "no_action",
+    "reroute",
+    "ground_delay",
+    "altitude_change"
+  ],
+  "targets": [
+    "teacher_added_time_s",
+    "teacher_delay_s",
+    "teacher_backlog_peak",
+    "teacher_total_delay_min"
+  ]
+}
