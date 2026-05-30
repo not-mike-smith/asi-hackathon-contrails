@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contrails — Flight Viewer</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" />
+  <script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js"></script>
+  <script src="https://unpkg.com/deck.gl@8.9.35/dist.min.js"></script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0a0a0f;
+      color: #e0e8ff;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    #map {
+      position: absolute;
+      inset: 0;
+    }
+
+    /* ── Toolbar ── */
+    #toolbar {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 16px;
+      background: rgba(8, 10, 20, 0.85);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid rgba(0, 180, 255, 0.15);
+      z-index: 10;
+      flex-wrap: wrap;
+    }
+
+    #toolbar h1 {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: #00d4ff;
+      text-transform: uppercase;
+      white-space: nowrap;
+      margin-right: 6px;
+    }
+
+    .sep {
+      width: 1px;
+      height: 24px;
+      background: rgba(0, 180, 255, 0.25);
+      margin: 0 4px;
+    }
+
+    #toolbar select,
+    #toolbar button {
+      height: 30px;
+      border-radius: 4px;
+      border: 1px solid rgba(0, 180, 255, 0.3);
+      background: rgba(0, 20, 40, 0.8);
+      color: #c8e0ff;
+      font-size: 13px;
+      padding: 0 10px;
+      cursor: pointer;
+      outline: none;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    #toolbar select:hover,
+    #toolbar button:hover {
+      border-color: #00d4ff;
+      background: rgba(0, 40, 80, 0.9);
+    }
+
+    #toolbar select {
+      min-width: 220px;
+    }
+
+    #btn-play {
+      min-width: 70px;
+      font-weight: 600;
+    }
+
+    #btn-play.playing {
+      border-color: #00ffaa;
+      color: #00ffaa;
+    }
+
+    #speed-label {
+      font-size: 12px;
+      color: #7090b0;
+      white-space: nowrap;
+    }
+
+    #time-display {
+      font-size: 13px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: #aaccff;
+      min-width: 90px;
+      white-space: nowrap;
+    }
+
+    #btn-storm {
+      min-width: 100px;
+    }
+
+    #btn-storm.active {
+      border-color: #ff5020;
+      color: #ff5020;
+      background: rgba(60, 10, 0, 0.8);
+    }
+
+    #btn-clear {
+      color: #80a0c0;
+    }
+
+    button.toggled {
+      border-color: #00d4ff;
+      color: #00d4ff;
+      background: rgba(0, 40, 80, 0.9);
+    }
+
+    /* ── Bottom-left overlay ── */
+    #stats {
+      position: absolute;
+      bottom: 24px;
+      left: 16px;
+      background: rgba(8, 10, 20, 0.75);
+      border: 1px solid rgba(0, 180, 255, 0.2);
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-size: 12px;
+      color: #7090b0;
+      z-index: 10;
+      line-height: 1.7;
+      pointer-events: none;
+    }
+
+    #stats span {
+      color: #00d4ff;
+      font-weight: 700;
+    }
+
+    /* ── Loading indicator ── */
+    #loading {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(8, 10, 20, 0.7);
+      z-index: 20;
+      font-size: 14px;
+      color: #00d4ff;
+      letter-spacing: 1px;
+      pointer-events: none;
+    }
+
+    #loading.hidden { display: none; }
+
+    /* ── Storm cursor ── */
+    body.storm-mode #map { cursor: crosshair; }
+  </style>
+</head>
+<body>
+
+  <div id="map"></div>
+
+  <div id="toolbar">
+    <h1>Contrails</h1>
+
+    <select id="scenario-select">
+      <option value="">— select scenario —</option>
+    </select>
+
+    <div class="sep"></div>
+
+    <button id="btn-play" disabled>Play</button>
+
+    <span class="sep"></span>
+    <span id="speed-label">Speed:</span>
+    <select id="speed-select">
+      <option value="30">30×</option>
+      <option value="60" selected>60×</option>
+      <option value="120">120×</option>
+      <option value="300">300×</option>
+    </select>
+
+    <div class="sep"></div>
+
+    <span id="time-display">--:-- UTC</span>
+
+    <div class="sep"></div>
+
+    <button id="btn-storm" disabled>Add Storm</button>
+    <button id="btn-clear" disabled>Clear Storms</button>
+
+    <div class="sep"></div>
+
+    <button id="btn-airports" class="toggled" disabled>Airports</button>
+    <button id="btn-future" disabled>All Routes</button>
+  </div>
+
+  <div id="stats">
+    Scenario: <span id="stat-scenario">—</span><br/>
+    Flights: <span id="stat-flights">0</span> loaded &nbsp;|&nbsp; <span id="stat-active">0</span> active<br/>
+    Airports: <span id="stat-airports">0</span>
+  </div>
+
+  <div id="loading" class="hidden">Loading flights…</div>
+
+  <script src="app.js"></script>
+</body>
+</html>
