@@ -53,7 +53,7 @@ def _plan_from_trip(trip: dict[str, Any], adaptation: dict[str, Any] | None = No
 
     if adaptation:
         action = adaptation.get("action", "original")
-        if action == "reroute" and adaptation.get("adapted_path"):
+        if action in {"reroute", "divert"} and adaptation.get("adapted_path"):
             path = adaptation["adapted_path"]
             speed_mps = max(80.0, float(trip["cruise_speed_kt"]) * 0.514444)
             timestamps = _retime_path(path, trip["takeoff_s"], speed_mps)

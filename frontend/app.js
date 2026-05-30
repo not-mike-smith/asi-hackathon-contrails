@@ -42,6 +42,7 @@ let rafId = null;
 let airportData = [];
 let showAirports = true;
 let globalFuturePaths = false;
+let showRouteLayers = false;
 let pinnedFlights = new Set();   // Set of trip indices
 
 let stormMode = false;
@@ -71,11 +72,13 @@ map.on('load', () => {
     getPath: d => d.path,
     getTimestamps: d => d.timestamps,
     getColor: [0, 212, 255],
-    opacity: 0.85,
-    widthMinPixels: 2,
+    opacity: 0.72,
+    widthMinPixels: 1,
+    getWidth: 1,
     rounded: true,
     trailLength: TRAIL_SECONDS,
     currentTime: 0,
+    visible: showRouteLayers,
   });
 
   futurePathLayer = new deck.MapboxLayer({
@@ -214,6 +217,7 @@ function computeActivePlanes(t) {
     if (affectedFlightKeys.has(trip.flight_key)) continue;
     const pos = interpolateFlight(trip, t);
     if (!pos) continue;
+    if (pointInsideAnyStorm([pos.lon, pos.lat, trip.altitude_m])) continue;
     const next = Math.min(pos.segIdx + 1, trip.path.length - 1);
     const bearing = compassBearing(
       trip.path[pos.segIdx][0], trip.path[pos.segIdx][1],
@@ -235,6 +239,7 @@ function computeFuturePaths(t) {
     const pos = interpolateFlight(trip, t);
     if (!pos) continue;
     const remaining = [[pos.lon, pos.lat, trip.altitude_m], ...trip.path.slice(pos.segIdx + 1)];
+    if (pathIntersectsAnyStorm(remaining)) continue;
     if (remaining.length >= 2) paths.push({ path: remaining });
   }
   return paths;
@@ -276,6 +281,71 @@ function segmentMinDistanceToStorm(a, b, storm) {
     best = Math.min(best, haversineMeters(lat, lon, storm.lat, storm.lon));
   }
   return best;
+}
+
+function pathIntersectsStorm(path, storm) {
+  if (!storm || path.length < 2) return false;
+  for (let i = 0; i < path.length; i++) {
+    const point = path[i];
+    if (haversineMeters(point[1], point[0], storm.lat, storm.lon) <= storm.radius) return true;
+    if (i > 0 && segmentMinDistanceToStorm(path[i - 1], point, storm) <= storm.radius) return true;
+  }
+  return false;
+}
+
+function pathIntersectsAnyStorm(path) {
+  return storms.some(storm => pathIntersectsStorm(path, storm));
+}
+
+function pointInsideAnyStorm(point) {
+  return storms.some(storm => haversineMeters(point[1], point[0], storm.lat, storm.lon) <= storm.radius);
+}
+
+function visibleAirports() {
+  if (storms.length === 0) return airportData;
+  return airportData.filter(airport => !storms.some(storm => (
+    haversineMeters(airport.lat, airport.lon, storm.lat, storm.lon) <= storm.radius
+  )));
+}
+
+function hardNoFlyTrips() {
+  if (storms.length === 0) return tripsData;
+  return tripsData.flatMap(trip => {
+    if (affectedFlightKeys.has(trip.flight_key)) return [];
+    return splitTimedTripOutsideStorms(trip);
+  });
+}
+
+function applyHardNoFlyDisplay() {
+  if (tripsLayer) tripsLayer.setProps({ data: showRouteLayers ? hardNoFlyTrips() : [], currentTime });
+  if (planeLayer) planeLayer.setProps({ data: computeActivePlanes(currentTime) });
+  if (futurePathLayer) futurePathLayer.setProps({ data: showRouteLayers ? computeFuturePaths(currentTime) : [] });
+  if (adaptedPathLayer) adaptedPathLayer.setProps({ data: showRouteLayers ? adaptedPathData : [] });
+  if (airportDotLayer) airportDotLayer.setProps({ data: visibleAirports() });
+  if (airportLabelLayer) airportLabelLayer.setProps({ data: visibleAirports() });
+}
+
+function splitTimedTripOutsideStorms(trip) {
+  const segments = [];
+  let path = [];
+  let timestamps = [];
+  for (let i = 0; i < trip.path.length; i++) {
+    const point = trip.path[i];
+    const pointOutside = !pointInsideAnyStorm(point);
+    const segmentOutside = i === 0 || !storms.some(storm => (
+      segmentMinDistanceToStorm(trip.path[i - 1], point, storm) <= storm.radius
+    ));
+    if (pointOutside && segmentOutside) {
+      path.push(point);
+      timestamps.push(trip.timestamps[i]);
+    } else {
+      if (path.length >= 2) segments.push({ ...trip, path, timestamps });
+      path = pointOutside ? [point] : [];
+      timestamps = pointOutside ? [trip.timestamps[i]] : [];
+    }
+  }
+  if (path.length >= 2) segments.push({ ...trip, path, timestamps });
+  return segments;
 }
 
 function splitPathOutsideStorm(path, storm, action) {
@@ -335,7 +405,7 @@ async function loadScenario(name) {
 
   airportData = airportsPayload.airports || [];
 
-  tripsLayer.setProps({ data: tripsData, currentTime: 0 });
+  tripsLayer.setProps({ data: showRouteLayers ? tripsData : [], currentTime: 0 });
   airportDotLayer.setProps({ data: airportData });
   airportLabelLayer.setProps({ data: airportData });
   planeLayer.setProps({ data: [] });
@@ -367,7 +437,7 @@ async function runStormAdaptation(storm) {
         lon: storm.lon,
         radius_m: storm.radius,
         start_time_s: currentTime,
-        end_time_s: currentTime + 5400,
+        end_time_s: duration || currentTime + 12 * 3600,
         buffer_m: 18520,
       }),
     });
@@ -385,22 +455,18 @@ function showAdaptation(payload) {
   const summary = payload.summary || {};
   affectedFlightKeys = new Set((payload.adaptations || []).map(d => d.flight_key).filter(Boolean));
   adaptedPathData = (payload.adaptations || [])
-    .filter(d => d.action === 'reroute' && Array.isArray(d.adapted_path) && d.adapted_path.length >= 2)
+    .filter(d => ['reroute', 'divert'].includes(d.action) && Array.isArray(d.adapted_path) && d.adapted_path.length >= 2)
     .flatMap(d => splitPathOutsideStorm(trimAdaptedPathFromNow(d), storms[0], d.action))
     .filter(d => d.path.length >= 2);
-  tripsLayer.setProps({
-    data: tripsData.filter(trip => !affectedFlightKeys.has(trip.flight_key)),
-    currentTime,
-  });
-  adaptedPathLayer.setProps({ data: adaptedPathData });
+  applyHardNoFlyDisplay();
   const activePlanes = computeActivePlanes(currentTime);
-  planeLayer.setProps({ data: activePlanes });
-  futurePathLayer.setProps({ data: computeFuturePaths(currentTime) });
   document.getElementById('stat-active').textContent = activePlanes.length.toLocaleString();
 
   document.getElementById('adapt-affected').textContent = (summary.affected_flights || 0).toLocaleString();
   document.getElementById('adapt-rerouted').textContent = (summary.rerouted || 0).toLocaleString();
+  document.getElementById('adapt-diverted').textContent = (summary.diverted || 0).toLocaleString();
   document.getElementById('adapt-delayed').textContent = (summary.ground_delayed || 0).toLocaleString();
+  document.getElementById('adapt-closed').textContent = (summary.closed_airports || 0).toLocaleString();
   document.getElementById('adapt-backlog').textContent = (summary.system_backlog_peak || 0).toLocaleString();
   document.getElementById('adapt-delay').textContent = Math.round(summary.total_ground_delay_min || 0).toLocaleString();
   document.getElementById('adapt-conflicts').textContent =
@@ -415,11 +481,9 @@ function showAdaptation(payload) {
 function clearAdaptation() {
   adaptedPathData = [];
   affectedFlightKeys = new Set();
-  if (tripsLayer) tripsLayer.setProps({ data: tripsData, currentTime });
+  applyHardNoFlyDisplay();
   if (adaptedPathLayer) adaptedPathLayer.setProps({ data: [] });
   const activePlanes = computeActivePlanes(currentTime);
-  if (planeLayer) planeLayer.setProps({ data: activePlanes });
-  if (futurePathLayer) futurePathLayer.setProps({ data: computeFuturePaths(currentTime) });
   const activeStat = document.getElementById('stat-active');
   if (activeStat) activeStat.textContent = activePlanes.length.toLocaleString();
   const panel = document.getElementById('adaptation-panel');
@@ -433,9 +497,9 @@ function tick(ts) {
     currentTime = (currentTime + dt) % duration;
 
     const activePlanes = computeActivePlanes(currentTime);
-    const futurePaths = computeFuturePaths(currentTime);
+    const futurePaths = showRouteLayers ? computeFuturePaths(currentTime) : [];
 
-    tripsLayer.setProps({ currentTime });
+    tripsLayer.setProps({ data: showRouteLayers ? hardNoFlyTrips() : [], currentTime });
     planeLayer.setProps({ data: activePlanes });
     futurePathLayer.setProps({ data: futurePaths });
     map.triggerRepaint();
@@ -475,7 +539,7 @@ function togglePinnedFlight(tripIndex) {
   if (pinnedFlights.has(tripIndex)) pinnedFlights.delete(tripIndex);
   else pinnedFlights.add(tripIndex);
   // Rebuild immediately (even when paused)
-  futurePathLayer.setProps({ data: computeFuturePaths(currentTime) });
+  futurePathLayer.setProps({ data: showRouteLayers ? computeFuturePaths(currentTime) : [] });
   map.triggerRepaint();
 }
 
@@ -522,6 +586,7 @@ function onMouseUp(e) {
   if (radius >= 1000) {
     const storm = { lon: stormCenter.lon, lat: stormCenter.lat, radius };
     storms = [...storms.filter(s => !s.live), storm];
+    applyHardNoFlyDisplay();
     runStormAdaptation(storm);
   } else {
     storms = storms.filter(s => !s.live);
@@ -579,15 +644,16 @@ document.getElementById('btn-demo').addEventListener('click', async () => {
     await loadScenario(demoScenario);
   }
   currentTime = 7200;
-  tripsLayer.setProps({ currentTime });
+  tripsLayer.setProps({ data: showRouteLayers ? hardNoFlyTrips() : [], currentTime });
   planeLayer.setProps({ data: computeActivePlanes(currentTime) });
-  futurePathLayer.setProps({ data: computeFuturePaths(currentTime) });
+  futurePathLayer.setProps({ data: showRouteLayers ? computeFuturePaths(currentTime) : [] });
   updateTimeDisplay();
   document.getElementById('stat-active').textContent = computeActivePlanes(currentTime).length.toLocaleString();
 
   const storm = { lat: 39.0, lon: -95.0, radius: 120000 };
   storms = [storm];
   stormLayer.setProps({ data: storms });
+  applyHardNoFlyDisplay();
   document.getElementById('btn-clear').disabled = false;
   await runStormAdaptation(storm);
   map.flyTo({ center: [-95.0, 39.0], zoom: 4.6, speed: 0.8 });
@@ -602,9 +668,10 @@ document.getElementById('btn-airports').addEventListener('click', () => {
 });
 
 document.getElementById('btn-future').addEventListener('click', () => {
-  globalFuturePaths = !globalFuturePaths;
-  document.getElementById('btn-future').classList.toggle('toggled', globalFuturePaths);
-  futurePathLayer.setProps({ data: computeFuturePaths(currentTime) });
+  showRouteLayers = !showRouteLayers;
+  globalFuturePaths = showRouteLayers;
+  document.getElementById('btn-future').classList.toggle('toggled', showRouteLayers);
+  applyHardNoFlyDisplay();
   map.triggerRepaint();
 });
 

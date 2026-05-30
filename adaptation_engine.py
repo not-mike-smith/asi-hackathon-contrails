@@ -162,6 +162,48 @@ def _route_distance(path: list[list[float]]) -> float:
     )
 
 
+def _extract_airports(data: dict[str, Any]) -> dict[str, dict[str, float]]:
+    airports: dict[str, dict[str, float]] = {}
+    for flight in data["flights"]:
+        lats = flight.get("lats") or []
+        lons = flight.get("lons") or []
+        if not lats or not lons:
+            continue
+        airports.setdefault(
+            flight["origin_airport_icao"],
+            {"icao": flight["origin_airport_icao"], "lat": lats[0], "lon": lons[0]},
+        )
+        airports.setdefault(
+            flight["destination_airport_icao"],
+            {"icao": flight["destination_airport_icao"], "lat": lats[-1], "lon": lons[-1]},
+        )
+    return airports
+
+
+def _closed_airports(airports: dict[str, dict[str, float]], storm: dict[str, float]) -> set[str]:
+    threshold_m = storm["radius_m"] + storm.get("buffer_m", DEFAULT_BUFFER_M)
+    return {
+        code
+        for code, airport in airports.items()
+        if _haversine_m(airport["lat"], airport["lon"], storm["lat"], storm["lon"]) <= threshold_m
+    }
+
+
+def _nearest_open_airport(
+    target: dict[str, float],
+    airports: dict[str, dict[str, float]],
+    closed: set[str],
+    exclude: set[str],
+) -> dict[str, float] | None:
+    candidates = [
+        airport for code, airport in airports.items()
+        if code not in closed and code not in exclude
+    ]
+    if not candidates:
+        return None
+    return min(candidates, key=lambda airport: _haversine_m(target["lat"], target["lon"], airport["lat"], airport["lon"]))
+
+
 def _path_min_distance_to_storm(path: list[list[float]], storm: dict[str, float]) -> float:
     min_distance = float("inf")
     for idx in range(1, len(path)):
@@ -261,6 +303,64 @@ def _build_detour_path(trip: dict[str, Any], exposure: dict[str, Any], storm: di
     }
 
 
+def _build_diversion_path(
+    trip: dict[str, Any],
+    current_time_s: float,
+    storm: dict[str, float],
+    airports: dict[str, dict[str, float]],
+    closed: set[str],
+) -> dict[str, Any] | None:
+    dest_airport = airports.get(trip["destination"])
+    if not dest_airport:
+        return None
+    alternate = _nearest_open_airport(
+        target=dest_airport,
+        airports=airports,
+        closed=closed,
+        exclude={trip["origin"], trip["destination"]},
+    )
+    if not alternate:
+        return None
+
+    pos = _interpolate(trip["path"], trip["timestamps"], current_time_s)
+    if not pos:
+        return None
+    lon, lat, seg_idx = pos
+    altitude_m = trip["cruise_altitude_ft"] * 0.3048
+    current_point = [lon, lat, altitude_m]
+    alternate_point = [alternate["lon"], alternate["lat"], altitude_m]
+    prefix = trip["path"][: seg_idx + 1] + [current_point]
+    threshold_m = storm["radius_m"] + storm.get("buffer_m", DEFAULT_BUFFER_M)
+
+    candidates = [prefix + [alternate_point]]
+    route_bearing = _bearing_deg(lat, lon, alternate["lat"], alternate["lon"])
+    for side in (-1, 1):
+        for multiplier in (1.35, 1.8, 2.4, 3.0):
+            detour_lat, detour_lon = _destination(
+                storm["lat"],
+                storm["lon"],
+                (route_bearing + side * 90) % 360,
+                threshold_m * multiplier,
+            )
+            candidates.append(prefix + [[detour_lon, detour_lat, altitude_m], alternate_point])
+
+    valid = [path for path in candidates if _path_min_distance_to_storm(path[seg_idx:], storm) > storm["radius_m"]]
+    best_path = min(valid or candidates, key=_route_distance)
+    original_remaining = _route_distance([current_point] + trip["path"][seg_idx + 1 :])
+    adapted_remaining = _route_distance(best_path[seg_idx:])
+    added_distance = max(0.0, adapted_remaining - original_remaining)
+    added_time_s = added_distance / max(80.0, trip["cruise_speed_kt"] * KNOT_TO_MPS)
+
+    return {
+        "adapted_path": [[round(p[0], 5), round(p[1], 5), round(p[2], 1)] for p in best_path],
+        "diversion_airport": alternate["icao"],
+        "diversion_lat": round(alternate["lat"], 5),
+        "diversion_lon": round(alternate["lon"], 5),
+        "added_distance_m": round(added_distance),
+        "added_time_s": round(added_time_s),
+    }
+
+
 def _summarize_backlog(delayed: list[dict[str, Any]]) -> dict[str, Any]:
     by_airport: dict[str, dict[str, Any]] = {}
     by_bucket: dict[int, int] = defaultdict(int)
@@ -337,11 +437,14 @@ def analyze_storm_adaptation(
     storm_start = current_time_s if storm_start_s is None else storm_start_s
     storm_end = storm_start + DEFAULT_STORM_DURATION_S if storm_end_s is None else storm_end_s
     storm = {"lat": storm_lat, "lon": storm_lon, "radius_m": storm_radius_m, "buffer_m": buffer_m}
+    airports = _extract_airports(data)
+    closed = _closed_airports(airports, storm)
 
     adaptations = []
     delayed_for_backlog = []
     all_trips = []
     rerouted = 0
+    diverted = 0
     grounded = 0
     already_in_air = 0
 
@@ -351,30 +454,56 @@ def analyze_storm_adaptation(
             continue
         all_trips.append(trip)
         exposure = _sample_future_exposure(trip, current_time_s, storm, storm_start, storm_end)
-        if not exposure:
+        origin_closed = trip["origin"] in closed
+        destination_closed = trip["destination"] in closed
+        if not exposure and not origin_closed and not destination_closed:
             continue
 
         airborne_at_now = trip["takeoff_s"] <= current_time_s < trip["landing_s"]
         if airborne_at_now:
             already_in_air += 1
-            detour = _build_detour_path(trip, exposure, storm)
-            rerouted += 1
+            if destination_closed:
+                diversion = _build_diversion_path(trip, current_time_s, storm, airports, closed)
+                if not diversion:
+                    continue
+                diverted += 1
+                action = "divert"
+                action_payload = diversion
+                reason = "destination airport closed by storm"
+            elif exposure:
+                action_payload = _build_detour_path(trip, exposure, storm)
+                rerouted += 1
+                action = "reroute"
+                reason = "future path intersects storm"
+            else:
+                continue
+            conflict = exposure or {
+                "first_hit": {"time_s": current_time_s},
+                "last_hit": {"time_s": min(trip["landing_s"], storm_end)},
+                "min_distance_m": round(_haversine_m(
+                    airports[trip["destination"]]["lat"],
+                    airports[trip["destination"]]["lon"],
+                    storm["lat"],
+                    storm["lon"],
+                )),
+            }
             adaptations.append({
                 "flight_key": trip["key"],
                 "flight_number": trip["flight_number"],
                 "origin": trip["origin"],
                 "destination": trip["destination"],
                 "status_at_now": "airborne",
-                "action": "reroute",
-                "first_conflict_time_s": exposure["first_hit"]["time_s"],
-                "last_conflict_time_s": exposure["last_hit"]["time_s"],
-                "min_distance_m": exposure["min_distance_m"],
+                "action": action,
+                "reason": reason,
+                "first_conflict_time_s": conflict["first_hit"]["time_s"],
+                "last_conflict_time_s": conflict["last_hit"]["time_s"],
+                "min_distance_m": conflict["min_distance_m"],
                 "takeoff_s": round(trip["takeoff_s"], 1),
                 "landing_s": round(trip["landing_s"], 1),
                 "cruise_altitude_ft": trip["cruise_altitude_ft"],
                 "cruise_speed_kt": trip["cruise_speed_kt"],
                 "route_distance_m": round(trip["total_distance_m"]),
-                **detour,
+                **action_payload,
             })
         else:
             release_time = max(trip["takeoff_s"], storm_end + DEFAULT_RELEASE_BUFFER_S)
@@ -382,6 +511,11 @@ def analyze_storm_adaptation(
             if delay_s <= 0:
                 continue
             grounded += 1
+            conflict = exposure or {
+                "first_hit": {"time_s": max(current_time_s, trip["takeoff_s"])},
+                "last_hit": {"time_s": min(trip["landing_s"], storm_end)},
+                "min_distance_m": 0 if origin_closed or destination_closed else None,
+            }
             item = {
                 "origin": trip["origin"],
                 "delay_s": delay_s,
@@ -396,9 +530,10 @@ def analyze_storm_adaptation(
                 "destination": trip["destination"],
                 "status_at_now": "not_departed",
                 "action": "ground_delay",
-                "first_conflict_time_s": exposure["first_hit"]["time_s"],
-                "last_conflict_time_s": exposure["last_hit"]["time_s"],
-                "min_distance_m": exposure["min_distance_m"],
+                "reason": "airport closed by storm" if origin_closed or destination_closed else "future path intersects storm",
+                "first_conflict_time_s": conflict["first_hit"]["time_s"],
+                "last_conflict_time_s": conflict["last_hit"]["time_s"],
+                "min_distance_m": conflict["min_distance_m"],
                 "takeoff_s": round(trip["takeoff_s"], 1),
                 "landing_s": round(trip["landing_s"], 1),
                 "cruise_altitude_ft": trip["cruise_altitude_ft"],
@@ -459,7 +594,9 @@ def analyze_storm_adaptation(
             "affected_flights": len(adaptations),
             "airborne_affected": already_in_air,
             "rerouted": rerouted,
+            "diverted": diverted,
             "ground_delayed": grounded,
+            "closed_airports": len(closed),
             "total_ground_delay_min": backlog["total_delay_min"],
             "system_backlog_peak": backlog["system_backlog_peak"],
             "separation_conflicts_before": safety["adapted_conflicts_before"],
@@ -469,6 +606,7 @@ def analyze_storm_adaptation(
             "overloaded_sectors": safety["sector_pressure"]["overloaded_sector_count"],
         },
         "backlog": backlog,
+        "closed_airports": sorted(closed),
         "safety": safety,
         "adaptations": adaptations[:1000],
         "truncated": len(adaptations) > 1000,
