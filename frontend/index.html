@@ -332,6 +332,34 @@
 
     #stats span { color: #00d4ff; font-weight: 700; }
 
+    /* ── Adaptation panel ── */
+    #adaptation-panel {
+      position: absolute;
+      right: 16px;
+      bottom: 24px;
+      min-width: 210px;
+      background: rgba(8, 10, 20, 0.85);
+      border: 1px solid rgba(0, 255, 170, 0.25);
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-size: 12px;
+      color: #9fb6cf;
+      z-index: 10;
+      line-height: 1.7;
+      pointer-events: none;
+    }
+
+    #adaptation-panel strong {
+      display: block;
+      margin-bottom: 4px;
+      color: #00ffaa;
+      font-size: 12px;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+    }
+
+    #adaptation-panel span { color: #00ffaa; font-weight: 700; }
+
     /* ── Loading indicator ── */
     #loading {
       position: absolute;
@@ -382,6 +410,10 @@
     <div class="sep"></div>
 
     <span id="time-display">--:-- UTC</span>
+
+    <div class="sep"></div>
+
+    <button id="btn-demo">Demo Storm</button>
   </div>
 
   <!-- Sidebar — mode switcher + panels -->
@@ -462,6 +494,21 @@
     Scenario: <span id="stat-scenario">—</span><br/>
     Flights: <span id="stat-flights">0</span> &nbsp;|&nbsp; <span id="stat-active">0</span> active<br/>
     Airports: <span id="stat-airports">0</span>
+  </div>
+
+  <div id="adaptation-panel" class="hidden">
+    <strong>Storm Adaptation</strong>
+    <div>Affected: <span id="adapt-affected">0</span></div>
+    <div>Rerouted: <span id="adapt-rerouted">0</span></div>
+    <div>Diverted: <span id="adapt-diverted">0</span></div>
+    <div>Ground delayed: <span id="adapt-delayed">0</span></div>
+    <div>Closed airports: <span id="adapt-closed">0</span></div>
+    <div>Backlog peak: <span id="adapt-backlog">0</span></div>
+    <div>Delay: <span id="adapt-delay">0</span> min</div>
+    <div>Separation conflicts: <span id="adapt-conflicts">0 → 0</span></div>
+    <div>Altitude advisories: <span id="adapt-advisories">0</span></div>
+    <div>Spacing advisories: <span id="adapt-spacing">0</span></div>
+    <div>Overloaded sectors: <span id="adapt-sectors">0</span></div>
   </div>
 
   <div id="loading" class="hidden">Loading flights…</div>
