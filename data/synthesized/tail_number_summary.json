@@ -1,0 +1,217 @@
+{
+  "generated_at": "2026-05-30T15:57:12.709235+00:00",
+  "scenarios": [
+    {
+      "scenario": "asked_at_2025-05-29T21:00:00Z",
+      "total_flights": 16687,
+      "total_chains": 9724,
+      "flights_in_multi_leg_chains": 11424,
+      "single_leg_aircraft": 5263,
+      "avg_chain_length": 1.72,
+      "max_chain_length": 7,
+      "chain_length_distribution": {
+        "1": 5263,
+        "2": 2769,
+        "3": 1104,
+        "4": 408,
+        "5": 142,
+        "6": 34,
+        "7": 4
+      },
+      "matches_made": 6963
+    },
+    {
+      "scenario": "asked_at_2025-06-10T17:00:00Z",
+      "total_flights": 17074,
+      "total_chains": 7230,
+      "flights_in_multi_leg_chains": 14134,
+      "single_leg_aircraft": 2940,
+      "avg_chain_length": 2.36,
+      "max_chain_length": 8,
+      "chain_length_distribution": {
+        "1": 2940,
+        "2": 1336,
+        "3": 1224,
+        "4": 1044,
+        "5": 529,
+        "6": 132,
+        "7": 23,
+        "8": 2
+      },
+      "matches_made": 9844
+    },
+    {
+      "scenario": "asked_at_2025-07-01T21:30:00Z",
+      "total_flights": 13946,
+      "total_chains": 8820,
+      "flights_in_multi_leg_chains": 8762,
+      "single_leg_aircraft": 5184,
+      "avg_chain_length": 1.58,
+      "max_chain_length": 7,
+      "chain_length_distribution": {
+        "1": 5184,
+        "2": 2595,
+        "3": 711,
+        "4": 234,
+        "5": 76,
+        "6": 17,
+        "7": 3
+      },
+      "matches_made": 5126
+    },
+    {
+      "scenario": "asked_at_2025-07-08T22:00:00Z",
+      "total_flights": 14726,
+      "total_chains": 9154,
+      "flights_in_multi_leg_chains": 9587,
+      "single_leg_aircraft": 5139,
+      "avg_chain_length": 1.61,
+      "max_chain_length": 7,
+      "chain_length_distribution": {
+        "1": 5139,
+        "2": 2916,
+        "3": 774,
+        "4": 222,
+        "5": 76,
+        "6": 24,
+        "7": 3
+      },
+      "matches_made": 5572
+    },
+    {
+      "scenario": "asked_at_2025-07-14T22:35:00Z",
+      "total_flights": 14712,
+      "total_chains": 9043,
+      "flights_in_multi_leg_chains": 9718,
+      "single_leg_aircraft": 4994,
+      "avg_chain_length": 1.63,
+      "max_chain_length": 7,
+      "chain_length_distribution": {
+        "1": 4994,
+        "2": 2917,
+        "3": 788,
+        "4": 220,
+        "5": 105,
+        "6": 18,
+        "7": 1
+      },
+      "matches_made": 5669
+    },
+    {
+      "scenario": "asked_at_2025-08-13T18:00:00Z",
+      "total_flights": 15183,
+      "total_chains": 7373,
+      "flights_in_multi_leg_chains": 11869,
+      "single_leg_aircraft": 3314,
+      "avg_chain_length": 2.06,
+      "max_chain_length": 7,
+      "chain_length_distribution": {
+        "1": 3314,
+        "2": 1667,
+        "3": 1362,
+        "4": 754,
+        "5": 229,
+        "6": 41,
+        "7": 6
+      },
+      "matches_made": 7810
+    },
+    {
+      "scenario": "asked_at_2025-08-21T18:00:00Z",
+      "total_flights": 17880,
+      "total_chains": 8088,
+      "flights_in_multi_leg_chains": 14558,
+      "single_leg_aircraft": 3322,
+      "avg_chain_length": 2.21,
+      "max_chain_length": 7,
+      "chain_length_distribution": {
+        "1": 3322,
+        "2": 1790,
+        "3": 1481,
+        "4": 1045,
+        "5": 357,
+        "6": 81,
+        "7": 12
+      },
+      "matches_made": 9792
+    },
+    {
+      "scenario": "asked_at_2025-08-22T18:00:00Z",
+      "total_flights": 16143,
+      "total_chains": 7091,
+      "flights_in_multi_leg_chains": 13361,
+      "single_leg_aircraft": 2782,
+      "avg_chain_length": 2.28,
+      "max_chain_length": 7,
+      "chain_length_distribution": {
+        "1": 2782,
+        "2": 1481,
+        "3": 1432,
+        "4": 968,
+        "5": 346,
+        "6": 73,
+        "7": 9
+      },
+      "matches_made": 9052
+    },
+    {
+      "scenario": "asked_at_2026-01-13T18:00:00Z",
+      "total_flights": 14549,
+      "total_chains": 6805,
+      "flights_in_multi_leg_chains": 11625,
+      "single_leg_aircraft": 2924,
+      "avg_chain_length": 2.14,
+      "max_chain_length": 7,
+      "chain_length_distribution": {
+        "1": 2924,
+        "2": 1551,
+        "3": 1190,
+        "4": 808,
+        "5": 277,
+        "6": 49,
+        "7": 6
+      },
+      "matches_made": 7744
+    },
+    {
+      "scenario": "asked_at_2026-03-04T18:00:00Z",
+      "total_flights": 16695,
+      "total_chains": 7644,
+      "flights_in_multi_leg_chains": 13507,
+      "single_leg_aircraft": 3188,
+      "avg_chain_length": 2.18,
+      "max_chain_length": 8,
+      "chain_length_distribution": {
+        "1": 3188,
+        "2": 1761,
+        "3": 1348,
+        "4": 902,
+        "5": 347,
+        "6": 90,
+        "7": 6,
+        "8": 2
+      },
+      "matches_made": 9051
+    },
+    {
+      "scenario": "asked_at_2026-04-08T18:00:00Z",
+      "total_flights": 16722,
+      "total_chains": 7817,
+      "flights_in_multi_leg_chains": 13378,
+      "single_leg_aircraft": 3344,
+      "avg_chain_length": 2.14,
+      "max_chain_length": 8,
+      "chain_length_distribution": {
+        "1": 3344,
+        "2": 1818,
+        "3": 1359,
+        "4": 899,
+        "5": 327,
+        "6": 57,
+        "7": 12,
+        "8": 1
+      },
+      "matches_made": 8905
+    }
+  ]
+}

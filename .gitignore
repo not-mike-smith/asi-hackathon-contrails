@@ -2,3 +2,9 @@
 __pycache__/
 *.pyc
 .env
+
+# ASI proprietary scenario data — do not commit
+# (run synthesis scripts locally against your ASI data bundle to regenerate)
+data/synthesized/asked_at_*/flight_types.json
+data/synthesized/asked_at_*/tail_numbers.json
+data/synthesized/asked_at_*/spare_aircraft.json

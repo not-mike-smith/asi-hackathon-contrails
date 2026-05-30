@@ -1,0 +1,71 @@
+{
+  "generated_at": "2026-05-30T16:07:45.520328+00:00",
+  "scenarios": [
+    {
+      "scenario": "asked_at_2025-05-29T21:00:00Z",
+      "airports_with_dedicated_spares": 83,
+      "total_dedicated_spares_systemwide": 477,
+      "model_note": "Dedicated spares estimated from departure counts per airline per airport. Rule: 0-9 deps\u21920, 10-24\u21921, 25-49\u21922, 50-99\u21923, 100-199\u21924, 200+\u21925 spares. Calibrated to ~3-5% system-wide fleet spare ratio (US Airways/BA benchmarks). Parked aircraft annotation is an upper bound; many have next-day duties outside this 18h window \u2014 compute dynamic ground availability in-app."
+    },
+    {
+      "scenario": "asked_at_2025-06-10T17:00:00Z",
+      "airports_with_dedicated_spares": 74,
+      "total_dedicated_spares_systemwide": 445,
+      "model_note": "Dedicated spares estimated from departure counts per airline per airport. Rule: 0-9 deps\u21920, 10-24\u21921, 25-49\u21922, 50-99\u21923, 100-199\u21924, 200+\u21925 spares. Calibrated to ~3-5% system-wide fleet spare ratio (US Airways/BA benchmarks). Parked aircraft annotation is an upper bound; many have next-day duties outside this 18h window \u2014 compute dynamic ground availability in-app."
+    },
+    {
+      "scenario": "asked_at_2025-07-01T21:30:00Z",
+      "airports_with_dedicated_spares": 74,
+      "total_dedicated_spares_systemwide": 385,
+      "model_note": "Dedicated spares estimated from departure counts per airline per airport. Rule: 0-9 deps\u21920, 10-24\u21921, 25-49\u21922, 50-99\u21923, 100-199\u21924, 200+\u21925 spares. Calibrated to ~3-5% system-wide fleet spare ratio (US Airways/BA benchmarks). Parked aircraft annotation is an upper bound; many have next-day duties outside this 18h window \u2014 compute dynamic ground availability in-app."
+    },
+    {
+      "scenario": "asked_at_2025-07-08T22:00:00Z",
+      "airports_with_dedicated_spares": 71,
+      "total_dedicated_spares_systemwide": 411,
+      "model_note": "Dedicated spares estimated from departure counts per airline per airport. Rule: 0-9 deps\u21920, 10-24\u21921, 25-49\u21922, 50-99\u21923, 100-199\u21924, 200+\u21925 spares. Calibrated to ~3-5% system-wide fleet spare ratio (US Airways/BA benchmarks). Parked aircraft annotation is an upper bound; many have next-day duties outside this 18h window \u2014 compute dynamic ground availability in-app."
+    },
+    {
+      "scenario": "asked_at_2025-07-14T22:35:00Z",
+      "airports_with_dedicated_spares": 71,
+      "total_dedicated_spares_systemwide": 404,
+      "model_note": "Dedicated spares estimated from departure counts per airline per airport. Rule: 0-9 deps\u21920, 10-24\u21921, 25-49\u21922, 50-99\u21923, 100-199\u21924, 200+\u21925 spares. Calibrated to ~3-5% system-wide fleet spare ratio (US Airways/BA benchmarks). Parked aircraft annotation is an upper bound; many have next-day duties outside this 18h window \u2014 compute dynamic ground availability in-app."
+    },
+    {
+      "scenario": "asked_at_2025-08-13T18:00:00Z",
+      "airports_with_dedicated_spares": 65,
+      "total_dedicated_spares_systemwide": 373,
+      "model_note": "Dedicated spares estimated from departure counts per airline per airport. Rule: 0-9 deps\u21920, 10-24\u21921, 25-49\u21922, 50-99\u21923, 100-199\u21924, 200+\u21925 spares. Calibrated to ~3-5% system-wide fleet spare ratio (US Airways/BA benchmarks). Parked aircraft annotation is an upper bound; many have next-day duties outside this 18h window \u2014 compute dynamic ground availability in-app."
+    },
+    {
+      "scenario": "asked_at_2025-08-21T18:00:00Z",
+      "airports_with_dedicated_spares": 72,
+      "total_dedicated_spares_systemwide": 447,
+      "model_note": "Dedicated spares estimated from departure counts per airline per airport. Rule: 0-9 deps\u21920, 10-24\u21921, 25-49\u21922, 50-99\u21923, 100-199\u21924, 200+\u21925 spares. Calibrated to ~3-5% system-wide fleet spare ratio (US Airways/BA benchmarks). Parked aircraft annotation is an upper bound; many have next-day duties outside this 18h window \u2014 compute dynamic ground availability in-app."
+    },
+    {
+      "scenario": "asked_at_2025-08-22T18:00:00Z",
+      "airports_with_dedicated_spares": 71,
+      "total_dedicated_spares_systemwide": 427,
+      "model_note": "Dedicated spares estimated from departure counts per airline per airport. Rule: 0-9 deps\u21920, 10-24\u21921, 25-49\u21922, 50-99\u21923, 100-199\u21924, 200+\u21925 spares. Calibrated to ~3-5% system-wide fleet spare ratio (US Airways/BA benchmarks). Parked aircraft annotation is an upper bound; many have next-day duties outside this 18h window \u2014 compute dynamic ground availability in-app."
+    },
+    {
+      "scenario": "asked_at_2026-01-13T18:00:00Z",
+      "airports_with_dedicated_spares": 63,
+      "total_dedicated_spares_systemwide": 381,
+      "model_note": "Dedicated spares estimated from departure counts per airline per airport. Rule: 0-9 deps\u21920, 10-24\u21921, 25-49\u21922, 50-99\u21923, 100-199\u21924, 200+\u21925 spares. Calibrated to ~3-5% system-wide fleet spare ratio (US Airways/BA benchmarks). Parked aircraft annotation is an upper bound; many have next-day duties outside this 18h window \u2014 compute dynamic ground availability in-app."
+    },
+    {
+      "scenario": "asked_at_2026-03-04T18:00:00Z",
+      "airports_with_dedicated_spares": 69,
+      "total_dedicated_spares_systemwide": 427,
+      "model_note": "Dedicated spares estimated from departure counts per airline per airport. Rule: 0-9 deps\u21920, 10-24\u21921, 25-49\u21922, 50-99\u21923, 100-199\u21924, 200+\u21925 spares. Calibrated to ~3-5% system-wide fleet spare ratio (US Airways/BA benchmarks). Parked aircraft annotation is an upper bound; many have next-day duties outside this 18h window \u2014 compute dynamic ground availability in-app."
+    },
+    {
+      "scenario": "asked_at_2026-04-08T18:00:00Z",
+      "airports_with_dedicated_spares": 70,
+      "total_dedicated_spares_systemwide": 437,
+      "model_note": "Dedicated spares estimated from departure counts per airline per airport. Rule: 0-9 deps\u21920, 10-24\u21921, 25-49\u21922, 50-99\u21923, 100-199\u21924, 200+\u21925 spares. Calibrated to ~3-5% system-wide fleet spare ratio (US Airways/BA benchmarks). Parked aircraft annotation is an upper bound; many have next-day duties outside this 18h window \u2014 compute dynamic ground availability in-app."
+    }
+  ]
+}

@@ -1,0 +1,219 @@
+{
+  "generated_at": "2026-05-30T15:52:22.394635+00:00",
+  "scenarios": [
+    {
+      "scenario": "asked_at_2025-05-29T21:00:00Z",
+      "asked_at": "2025-05-29T21:00:00+00:00",
+      "total_flights": 16687,
+      "type_counts": {
+        "business_jet": 1689,
+        "general_aviation": 790,
+        "passenger_mainline": 8683,
+        "passenger_regional": 4289,
+        "cargo": 231,
+        "passenger_leisure": 942,
+        "unknown": 63
+      },
+      "method_counts": {
+        "heuristic_fallback": 426,
+        "n_reg_heuristic": 1507,
+        "icao_prefix": 14754
+      }
+    },
+    {
+      "scenario": "asked_at_2025-06-10T17:00:00Z",
+      "asked_at": "2025-06-10T17:00:00+00:00",
+      "total_flights": 17074,
+      "type_counts": {
+        "general_aviation": 746,
+        "business_jet": 2013,
+        "passenger_mainline": 8848,
+        "passenger_regional": 4900,
+        "cargo": 131,
+        "passenger_leisure": 389,
+        "unknown": 47
+      },
+      "method_counts": {
+        "heuristic_fallback": 481,
+        "n_reg_heuristic": 1650,
+        "icao_prefix": 14942,
+        "unrecognised": 1
+      }
+    },
+    {
+      "scenario": "asked_at_2025-07-01T21:30:00Z",
+      "asked_at": "2025-07-01T21:30:00+00:00",
+      "total_flights": 13946,
+      "type_counts": {
+        "general_aviation": 618,
+        "passenger_mainline": 7722,
+        "business_jet": 1282,
+        "passenger_regional": 3561,
+        "cargo": 214,
+        "passenger_leisure": 494,
+        "unknown": 55
+      },
+      "method_counts": {
+        "n_reg_heuristic": 1060,
+        "icao_prefix": 12422,
+        "heuristic_fallback": 464
+      }
+    },
+    {
+      "scenario": "asked_at_2025-07-08T22:00:00Z",
+      "asked_at": "2025-07-08T22:00:00+00:00",
+      "total_flights": 14726,
+      "type_counts": {
+        "business_jet": 1255,
+        "passenger_regional": 3986,
+        "general_aviation": 639,
+        "passenger_mainline": 8112,
+        "cargo": 231,
+        "passenger_leisure": 447,
+        "unknown": 56
+      },
+      "method_counts": {
+        "n_reg_heuristic": 1061,
+        "heuristic_fallback": 463,
+        "icao_prefix": 13202
+      }
+    },
+    {
+      "scenario": "asked_at_2025-07-14T22:35:00Z",
+      "asked_at": "2025-07-14T22:35:00+00:00",
+      "total_flights": 14712,
+      "type_counts": {
+        "passenger_regional": 3842,
+        "passenger_mainline": 8124,
+        "passenger_leisure": 713,
+        "general_aviation": 639,
+        "business_jet": 1173,
+        "unknown": 71,
+        "cargo": 150
+      },
+      "method_counts": {
+        "icao_prefix": 13235,
+        "n_reg_heuristic": 956,
+        "heuristic_fallback": 521
+      }
+    },
+    {
+      "scenario": "asked_at_2025-08-13T18:00:00Z",
+      "asked_at": "2025-08-13T18:00:00+00:00",
+      "total_flights": 15183,
+      "type_counts": {
+        "business_jet": 2127,
+        "general_aviation": 835,
+        "passenger_mainline": 7397,
+        "passenger_regional": 4220,
+        "passenger_leisure": 379,
+        "cargo": 186,
+        "unknown": 39
+      },
+      "method_counts": {
+        "n_reg_heuristic": 1874,
+        "icao_prefix": 12891,
+        "heuristic_fallback": 417,
+        "unrecognised": 1
+      }
+    },
+    {
+      "scenario": "asked_at_2025-08-21T18:00:00Z",
+      "asked_at": "2025-08-21T18:00:00+00:00",
+      "total_flights": 17880,
+      "type_counts": {
+        "business_jet": 2502,
+        "passenger_mainline": 8577,
+        "passenger_regional": 4750,
+        "passenger_leisure": 891,
+        "general_aviation": 927,
+        "cargo": 187,
+        "unknown": 46
+      },
+      "method_counts": {
+        "n_reg_heuristic": 2110,
+        "icao_prefix": 15216,
+        "heuristic_fallback": 552,
+        "unrecognised": 2
+      }
+    },
+    {
+      "scenario": "asked_at_2025-08-22T18:00:00Z",
+      "asked_at": "2025-08-22T18:00:00+00:00",
+      "total_flights": 16143,
+      "type_counts": {
+        "passenger_mainline": 8375,
+        "business_jet": 1680,
+        "general_aviation": 507,
+        "passenger_regional": 4580,
+        "passenger_leisure": 900,
+        "cargo": 74,
+        "unknown": 27
+      },
+      "method_counts": {
+        "icao_prefix": 14547,
+        "n_reg_heuristic": 1261,
+        "heuristic_fallback": 335
+      }
+    },
+    {
+      "scenario": "asked_at_2026-01-13T18:00:00Z",
+      "asked_at": "2026-01-13T18:00:00+00:00",
+      "total_flights": 14549,
+      "type_counts": {
+        "passenger_mainline": 7235,
+        "business_jet": 1922,
+        "general_aviation": 697,
+        "passenger_regional": 4286,
+        "passenger_leisure": 248,
+        "cargo": 132,
+        "unknown": 29
+      },
+      "method_counts": {
+        "icao_prefix": 12544,
+        "n_reg_heuristic": 1528,
+        "heuristic_fallback": 477
+      }
+    },
+    {
+      "scenario": "asked_at_2026-03-04T18:00:00Z",
+      "asked_at": "2026-03-04T18:00:00+00:00",
+      "total_flights": 16695,
+      "type_counts": {
+        "business_jet": 2516,
+        "passenger_leisure": 495,
+        "passenger_mainline": 8011,
+        "general_aviation": 810,
+        "cargo": 116,
+        "passenger_regional": 4683,
+        "unknown": 64
+      },
+      "method_counts": {
+        "n_reg_heuristic": 1935,
+        "icao_prefix": 14138,
+        "heuristic_fallback": 619,
+        "unrecognised": 3
+      }
+    },
+    {
+      "scenario": "asked_at_2026-04-08T18:00:00Z",
+      "asked_at": "2026-04-08T18:00:00+00:00",
+      "total_flights": 16722,
+      "type_counts": {
+        "business_jet": 2507,
+        "general_aviation": 759,
+        "passenger_mainline": 8073,
+        "passenger_leisure": 529,
+        "cargo": 174,
+        "passenger_regional": 4626,
+        "unknown": 54
+      },
+      "method_counts": {
+        "icao_prefix": 14308,
+        "n_reg_heuristic": 1828,
+        "heuristic_fallback": 579,
+        "unrecognised": 7
+      }
+    }
+  ]
+}
