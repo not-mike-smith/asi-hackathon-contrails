@@ -64,6 +64,22 @@ let drawPreview = null;      // temporary storm shown while drag-drawing
 let adaptedPathData = [];
 let affectedFlightKeys = new Set();
 
+// Diverted flights panel
+let flightTypesMap = {};    // flight_key → {flight_type, operator_name}
+let tailChainsMap  = {};    // flight_key → {chain_position, chain_length, has_next_leg}
+let divertedList   = [];    // adaptations where action === 'divert'
+let divertedTypeFilter = new Set();  // empty = show all; non-empty = show only these types
+
+const FLIGHT_TYPE_LABELS = {
+  passenger_mainline: 'Mainline',
+  passenger_regional: 'Regional',
+  passenger_leisure:  'Leisure',
+  cargo:              'Cargo',
+  business_jet:       'Bizjet',
+  general_aviation:   'GA',
+  unknown:            'Other',
+};
+
 // ── Storm helpers ──────────────────────────────────────────────────────────
 function makeStorm(type, center, radiusM) {
   return {
@@ -528,6 +544,9 @@ function showAdaptation(payload) {
   document.getElementById('adapt-spacing').textContent    = (summary.spacing_advisories || 0).toLocaleString();
   document.getElementById('adapt-sectors').textContent   = (summary.overloaded_sectors || 0).toLocaleString();
   document.getElementById('adaptation-panel').classList.remove('hidden');
+  divertedList = (payload.adaptations || []).filter(d => d.action === 'divert');
+  buildDivertedList();
+  if (divertedList.length > 0 && activeMode !== 'diverted') setMode('diverted');
   map.triggerRepaint();
 }
 
@@ -535,6 +554,9 @@ function clearAdaptation() {
   adaptedPathData = [];
   affectedFlightKeys = new Set();
   if (adaptedPathLayer) adaptedPathLayer.setProps({ data: [] });
+  divertedList = [];
+  divertedTypeFilter = new Set();
+  buildDivertedList();
   applyHardNoFlyDisplay();
   const activeStat = document.getElementById('stat-active');
   if (activeStat) activeStat.textContent = computeActivePlanes(currentTime).length.toLocaleString();
@@ -723,6 +745,65 @@ function buildStormList() {
   });
 }
 
+// ── Diverted flights panel ────────────────────────────────────────────────
+function buildDivertedList() {
+  const badge     = document.getElementById('diverted-badge');
+  const countEl   = document.getElementById('diverted-count');
+  const chipsEl   = document.getElementById('diverted-type-chips');
+  const listEl    = document.getElementById('diverted-list');
+
+  // Collect which types are present
+  const typesPresent = new Set(divertedList.map(d => {
+    const info = flightTypesMap[d.flight_key];
+    return info ? info.flight_type : 'unknown';
+  }));
+
+  // Rebuild type filter chips
+  chipsEl.innerHTML = '';
+  typesPresent.forEach(type => {
+    const label = FLIGHT_TYPE_LABELS[type] || type;
+    const chip = document.createElement('button');
+    chip.className = 'filter-chip' + (divertedTypeFilter.has(type) ? ' chip-active' : '');
+    chip.textContent = label;
+    chip.addEventListener('click', () => {
+      if (divertedTypeFilter.has(type)) divertedTypeFilter.delete(type);
+      else divertedTypeFilter.add(type);
+      buildDivertedList();
+    });
+    chipsEl.appendChild(chip);
+  });
+
+  // Filter the list
+  const visible = divertedList.filter(d => {
+    if (divertedTypeFilter.size === 0) return true;
+    const info = flightTypesMap[d.flight_key];
+    return divertedTypeFilter.has(info ? info.flight_type : 'unknown');
+  });
+
+  countEl.textContent = visible.length;
+  badge.textContent   = divertedList.length;
+  badge.classList.toggle('hidden', divertedList.length === 0);
+
+  listEl.innerHTML = '';
+  visible.forEach(d => {
+    const typeInfo  = flightTypesMap[d.flight_key] || {};
+    const chainInfo = tailChainsMap[d.flight_key]  || {};
+    const typeName  = FLIGHT_TYPE_LABELS[typeInfo.flight_type] || '?';
+    const hasNext   = chainInfo.has_next_leg === true;
+
+    const row = document.createElement('div');
+    row.className = 'diverted-row';
+    row.innerHTML =
+      `<div class="diverted-flt">${d.flight_number}</div>` +
+      `<div class="diverted-route">${d.origin} → ${d.destination}</div>` +
+      `<div class="diverted-meta">` +
+        `<span class="type-tag">${typeName}</span>` +
+        `<span class="next-leg ${hasNext ? 'has-next' : 'no-next'}">${hasNext ? '+ next leg' : 'last leg'}</span>` +
+      `</div>`;
+    listEl.appendChild(row);
+  });
+}
+
 // ── Mode / sidebar ─────────────────────────────────────────────────────────
 function setMode(mode) {
   if (mode === activeMode) {
@@ -800,9 +881,11 @@ async function loadScenario(name) {
   selectedScenario = name;
   clearAdaptation();
 
-  const [tripsRes, airportsRes] = await Promise.all([
+  const [tripsRes, airportsRes, ftRes, tcRes] = await Promise.all([
     fetch(`/api/scenarios/${encodeURIComponent(name)}/trips`),
     fetch(`/api/scenarios/${encodeURIComponent(name)}/airports`),
+    fetch(`/api/scenarios/${encodeURIComponent(name)}/flight-types`),
+    fetch(`/api/scenarios/${encodeURIComponent(name)}/tail-chains`),
   ]);
   if (!tripsRes.ok) { setLoading(false); return; }
 
@@ -810,6 +893,9 @@ async function loadScenario(name) {
     tripsRes.json(),
     airportsRes.ok ? airportsRes.json() : Promise.resolve({ airports: [] }),
   ]);
+
+  flightTypesMap = ftRes.ok ? await ftRes.json() : {};
+  tailChainsMap  = tcRes.ok ? await tcRes.json() : {};
 
   tripsData  = tripsPayload.trips;
   duration   = tripsPayload.duration_seconds;

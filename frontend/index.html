@@ -37,7 +37,7 @@
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 0 16px 0 60px; /* 60px left = 48px icon strip + 12px gap */
+      padding: 0 16px 0 60px;
       height: 46px;
       background: rgba(8, 10, 20, 0.88);
       backdrop-filter: blur(8px);
@@ -126,6 +126,10 @@
       gap: 6px;
     }
 
+    .mode-btn-wrap {
+      position: relative;
+    }
+
     .mode-btn {
       width: 36px;
       height: 36px;
@@ -156,17 +160,38 @@
       box-shadow: inset -3px 0 0 #00d4ff;
     }
 
+    .mode-badge {
+      position: absolute;
+      top: -3px; right: -3px;
+      min-width: 15px;
+      height: 15px;
+      border-radius: 8px;
+      background: #00ffaa;
+      color: #000;
+      font-size: 9px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 3px;
+      pointer-events: none;
+      line-height: 1;
+    }
+
+    .mode-badge.hidden { display: none !important; }
+
     /* ── Sidebar panel ── */
     #sidebar-panel {
       width: 280px;
       background: rgba(8, 10, 20, 0.97);
       border-right: 1px solid rgba(0, 180, 255, 0.12);
-      overflow-y: auto;
       display: none;
+      flex-direction: column;
       flex-shrink: 0;
+      overflow: hidden;
     }
 
-    #sidebar-panel.open { display: block; }
+    #sidebar-panel.open { display: flex; }
 
     /* ── Panel sections ── */
     .panel-section {
@@ -175,6 +200,7 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
+      flex-shrink: 0;
     }
 
     .section-label {
@@ -311,6 +337,92 @@
       font-style: italic;
     }
 
+    /* ── Diverted flights panel ── */
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .filter-chip {
+      height: 22px;
+      border-radius: 11px;
+      border: 1px solid rgba(0, 180, 255, 0.25);
+      background: rgba(0, 20, 40, 0.7);
+      color: #506070;
+      font-size: 11px;
+      padding: 0 8px;
+      cursor: pointer;
+      outline: none;
+      transition: border-color 0.12s, color 0.12s, background 0.12s;
+      white-space: nowrap;
+    }
+
+    .filter-chip:hover {
+      border-color: rgba(0, 180, 255, 0.5);
+      color: #90b8d8;
+    }
+
+    .filter-chip.chip-active {
+      border-color: #00d4ff;
+      color: #00d4ff;
+      background: rgba(0, 40, 80, 0.85);
+    }
+
+    #panel-diverted:not(.hidden) { display: flex; }
+
+    #diverted-list {
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .diverted-row {
+      padding: 9px 14px;
+      border-bottom: 1px solid rgba(0, 180, 255, 0.06);
+      transition: background 0.1s;
+    }
+
+    .diverted-row:hover { background: rgba(0, 40, 80, 0.35); }
+
+    .diverted-flt {
+      font-size: 13px;
+      font-weight: 700;
+      color: #c8e0ff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .diverted-route {
+      font-size: 12px;
+      color: #6080a0;
+      margin: 2px 0 5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .diverted-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .type-tag {
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 3px;
+      background: rgba(0, 30, 55, 0.9);
+      border: 1px solid rgba(0, 180, 255, 0.2);
+      color: #506070;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .next-leg {
+      font-size: 10px;
+      letter-spacing: 0.3px;
+    }
+
+    .next-leg.has-next { color: #00ffaa; }
+    .next-leg.no-next  { color: #3a4d5e; }
+
     /* ── Stats overlay ── */
     #stats {
       position: absolute;
@@ -422,6 +534,10 @@
       <button class="mode-btn" data-mode="view" title="View / Layers">👁</button>
       <button class="mode-btn" data-mode="storms" title="Storm Editor">⛈</button>
       <button class="mode-btn" data-mode="filter" title="Filters">🔍</button>
+      <div class="mode-btn-wrap">
+        <button class="mode-btn" data-mode="diverted" title="Diverted Flights">🛫</button>
+        <span class="mode-badge hidden" id="diverted-badge">0</span>
+      </div>
     </div>
 
     <div id="sidebar-panel">
@@ -485,6 +601,15 @@
           <div class="section-label">Filters</div>
           <p class="muted">Flight type, airline, and sector filters — coming next.</p>
         </div>
+      </div>
+
+      <!-- Diverted flights panel -->
+      <div class="mode-panel hidden" id="panel-diverted" style="flex-direction:column; flex:1; overflow:hidden;">
+        <div class="panel-section">
+          <div class="section-label">Diverted &nbsp;<span id="diverted-count" style="color:#00ffaa; font-weight:700;">0</span></div>
+          <div class="chip-row" id="diverted-type-chips"></div>
+        </div>
+        <div id="diverted-list"></div>
       </div>
 
     </div><!-- #sidebar-panel -->

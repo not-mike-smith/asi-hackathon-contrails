@@ -87,5 +87,38 @@ def get_storm_adaptation(scenario_name: str, req: StormAdaptationRequest):
     return _orjson_response(payload)
 
 
+SYNTH_DIR = DATA_DIR / "synthesized"
+
+
+@app.get("/api/scenarios/{scenario_name}/flight-types")
+def get_flight_types(scenario_name: str):
+    path = SYNTH_DIR / scenario_name / "flight_types.json"
+    if not path.exists():
+        return _orjson_response({})
+    data = orjson.loads(path.read_bytes())
+    lookup = {}
+    for f in data.get("flights", []):
+        key = f"{f['flight_number']}|{f['take_off_time']}|{f['origin_airport_icao']}"
+        lookup[key] = {"flight_type": f["flight_type"], "operator_name": f["operator_name"]}
+    return _orjson_response(lookup)
+
+
+@app.get("/api/scenarios/{scenario_name}/tail-chains")
+def get_tail_chains(scenario_name: str):
+    path = SYNTH_DIR / scenario_name / "tail_numbers.json"
+    if not path.exists():
+        return _orjson_response({})
+    data = orjson.loads(path.read_bytes())
+    lookup = {}
+    for key, val in data.get("assignments", {}).items():
+        lookup[key] = {
+            "chain_position": val["chain_position"],
+            "chain_length": val["chain_length"],
+            "has_next_leg": val["chain_position"] < val["chain_length"] - 1,
+            "turnaround_min_after": val.get("turnaround_min_after"),
+        }
+    return _orjson_response(lookup)
+
+
 # Serve frontend — must be last so API routes take priority
 app.mount("/", StaticFiles(directory="frontend", html=True), name="static")
